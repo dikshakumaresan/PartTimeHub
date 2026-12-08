@@ -1,0 +1,31 @@
+
+# Root dependencies
+node_modules/
+
+# Frontend dependencies
+frontend/node_modules/
+
+# Build files
+frontend/dist/
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Local PHP database configuration
+backend/db.php
+
+# Test files - keep local, don't upload
+backend/test.php
+test-register.html
+
+# Backup files - don't upload
+frontend/src/JobSeekerDashboard_backup.jsx
+
+# Logs
+*.log
+
+# Operating system files
+.DS_Store
+Thumbs.db
