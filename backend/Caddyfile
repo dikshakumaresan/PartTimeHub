@@ -1,5 +1,4 @@
-
-:80 {
+:{$PORT:10000} {
     handle_path /api/* {
         root * /app
         php_server
