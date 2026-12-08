@@ -25,7 +25,7 @@ import EmployerJobs from "./EmployerJobs";
 
 import "./App.css";
 
-const API = "http://localhost/PartTimeHub/backend";
+const API = "/api";
 
 function App() {
   const [page, setPage] = useState("home");

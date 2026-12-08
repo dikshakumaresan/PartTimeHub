@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 
 function JobSeekerDashboard({ user, onLogout }) {
-  const API = "http://localhost/PartTimeHub/backend";
+  const API = "/api";
 
   const [jobs, setJobs] = useState([]);
   const [applications, setApplications] = useState([]);

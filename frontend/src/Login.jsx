@@ -16,7 +16,7 @@ function Login({ onBack, onRegister, onLoginSuccess }) {
 
     try {
       const response = await fetch(
-        "http://localhost/PartTimeHub/backend/auth/login.php",
+        "/api/auth/login.php",
         {
           method: "POST",
           headers: {

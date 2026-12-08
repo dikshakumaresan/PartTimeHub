@@ -1,0 +1,7 @@
+
+:80 {
+    handle_path /api/* {
+        root * /app
+        php_server
+    }
+}

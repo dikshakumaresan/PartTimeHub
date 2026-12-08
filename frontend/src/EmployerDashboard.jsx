@@ -53,7 +53,7 @@ function EmployerDashboard() {
 
     try {
       const response = await fetch(
-        "http://localhost/PartTimeHub/backend/applications/employer-list.php",
+        "/api/applications/employer-list.php",
         {
           method: "GET",
           credentials: "include"
@@ -115,7 +115,7 @@ function EmployerDashboard() {
       const queryString = params.toString();
 
       const url =
-        "http://localhost/PartTimeHub/backend/replacement-workers/list.php" +
+        "/api/replacement-workers/list.php" +
         (queryString ? `?${queryString}` : "");
 
       const response = await fetch(url, {
@@ -171,7 +171,7 @@ function EmployerDashboard() {
 
     try {
       const response = await fetch(
-        "http://localhost/PartTimeHub/backend/applications/update-status.php",
+        "/api/applications/update-status.php",
         {
           method: "POST",
           credentials: "include",

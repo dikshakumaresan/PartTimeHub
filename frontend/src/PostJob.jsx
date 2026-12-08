@@ -53,7 +53,7 @@ function PostJob() {
 
     try {
       const response = await fetch(
-        "http://localhost/PartTimeHub/backend/jobs/create.php",
+        "/api/jobs/create.php",
         {
           method: "POST",
           headers: {
