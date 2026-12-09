@@ -1,3 +1,4 @@
+
 <?php
 ob_start();
 
@@ -50,7 +51,6 @@ $handler = new class implements SessionHandlerInterface {
         );
 
         $stmt->execute([$id]);
-
         $row = $stmt->fetch();
 
         return $row ? $row["session_data"] : "";
@@ -91,5 +91,14 @@ $handler = new class implements SessionHandlerInterface {
 };
 
 if (session_status() === PHP_SESSION_NONE) {
+
+    session_set_cookie_params([
+        "lifetime" => 0,
+        "path" => "/",
+        "secure" => true,
+        "httponly" => true,
+        "samesite" => "None"
+    ]);
+
     session_set_save_handler($handler, true);
 }
