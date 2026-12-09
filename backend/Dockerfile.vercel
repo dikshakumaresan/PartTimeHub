@@ -9,6 +9,6 @@ WORKDIR /app
 
 COPY . /app
 
-COPY Caddyfile /etc/caddy/Caddyfile
+COPY Caddyfile /etc/frankenphp/Caddyfile
 
 COPY session.ini /usr/local/etc/php/conf.d/session.ini
