@@ -1,10 +1,5 @@
-
 <?php
-
-// Prevent accidental output from being sent before headers.
-if (!ob_get_level()) {
-    ob_start();
-}
+ob_start();
 
 $handler = new class implements SessionHandlerInterface {
 
@@ -95,7 +90,6 @@ $handler = new class implements SessionHandlerInterface {
     }
 };
 
-// Register the custom handler before a session starts.
 if (session_status() === PHP_SESSION_NONE) {
     session_set_save_handler($handler, true);
 }
