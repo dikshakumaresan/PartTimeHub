@@ -1,9 +1,14 @@
 
 <?php
 
+// Prevent accidental output from being sent before headers.
+if (!ob_get_level()) {
+    ob_start();
+}
+
 $handler = new class implements SessionHandlerInterface {
 
-    private function db() {
+    private function db(): PDO {
         static $pdo = null;
 
         if ($pdo === null) {
@@ -13,14 +18,22 @@ $handler = new class implements SessionHandlerInterface {
             $user = getenv("DB_USER");
             $pass = getenv("DB_PASSWORD");
 
+            $sslCa = getenv("DB_SSL_CA");
+
+            $options = [
+                PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+                PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC
+            ];
+
+            if ($sslCa && defined("PDO::MYSQL_ATTR_SSL_CA")) {
+                $options[PDO::MYSQL_ATTR_SSL_CA] = $sslCa;
+            }
+
             $pdo = new PDO(
                 "mysql:host=$host;port=$port;dbname=$name;charset=utf8mb4",
                 $user,
                 $pass,
-                [
-                PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-                PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC
-                ]
+                $options
             );
         }
 
@@ -40,6 +53,7 @@ $handler = new class implements SessionHandlerInterface {
             "SELECT session_data FROM php_sessions
              WHERE session_id = ?"
         );
+
         $stmt->execute([$id]);
 
         $row = $stmt->fetch();
@@ -62,7 +76,8 @@ $handler = new class implements SessionHandlerInterface {
 
     public function destroy(string $id): bool {
         $stmt = $this->db()->prepare(
-            "DELETE FROM php_sessions WHERE session_id = ?"
+            "DELETE FROM php_sessions
+             WHERE session_id = ?"
         );
 
         return $stmt->execute([$id]);
@@ -70,7 +85,8 @@ $handler = new class implements SessionHandlerInterface {
 
     public function gc(int $max_lifetime): int|false {
         $stmt = $this->db()->prepare(
-            "DELETE FROM php_sessions WHERE last_activity < ?"
+            "DELETE FROM php_sessions
+             WHERE last_activity < ?"
         );
 
         $stmt->execute([time() - $max_lifetime]);
@@ -79,4 +95,7 @@ $handler = new class implements SessionHandlerInterface {
     }
 };
 
-session_set_save_handler($handler, true);
+// Register the custom handler before a session starts.
+if (session_status() === PHP_SESSION_NONE) {
+    session_set_save_handler($handler, true);
+}
