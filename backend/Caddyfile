@@ -1,3 +1,7 @@
+{
+    auto_https off
+}
+
 :{$PORT:10000} {
     handle_path /api/* {
         root * /app
