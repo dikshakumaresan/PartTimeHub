@@ -53,7 +53,7 @@ function EmployerDashboard() {
 
     try {
       const response = await fetch(
-        "/api/applications/employer-list.php",
+        "https://parttimehub-backend.onrender.com/api/applications/employer-list.php",
         {
           method: "GET",
           credentials: "include"
@@ -115,7 +115,7 @@ function EmployerDashboard() {
       const queryString = params.toString();
 
       const url =
-        "/api/replacement-workers/list.php" +
+       "https://parttimehub-backend.onrender.com/api/replacement-workers/list.php" +
         (queryString ? `?${queryString}` : "");
 
       const response = await fetch(url, {
@@ -171,7 +171,7 @@ function EmployerDashboard() {
 
     try {
       const response = await fetch(
-        "/api/applications/update-status.php",
+        "https://parttimehub-backend.onrender.com/api/applications/update-status.php",
         {
           method: "POST",
           credentials: "include",

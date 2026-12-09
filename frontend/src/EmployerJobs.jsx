@@ -33,7 +33,7 @@ function EmployerJobs({ user, onDashboard, onPostJob, onApplicants }) {
 
     try {
       const response = await fetch(
-        "/api/jobs/employer-list.php",
+        "https://parttimehub-backend.onrender.com/api/jobs/employer-list.php",
         {
           method: "GET",
           credentials: "include"
@@ -84,7 +84,7 @@ function EmployerJobs({ user, onDashboard, onPostJob, onApplicants }) {
     try {
 
       const response = await fetch(
-        "/api/jobs/update-status.php",
+        "https://parttimehub-backend.onrender.com/api/jobs/update-status.php",
         {
           method: "POST",
           credentials: "include",

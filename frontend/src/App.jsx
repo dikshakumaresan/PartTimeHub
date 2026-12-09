@@ -25,7 +25,7 @@ import EmployerJobs from "./EmployerJobs";
 
 import "./App.css";
 
-const API = "/api";
+const API = "https://parttimehub-backend.onrender.com/api";
 
 function App() {
   const [page, setPage] = useState("home");
