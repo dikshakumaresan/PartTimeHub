@@ -1,7 +1,8 @@
 
 <?php
 
-header("Content-Type: application/json");
+header("Content-Type: application/json; charset=UTF-8");
+
 $allowedOrigins = [
     "http://localhost:5173",
     "https://parttimehub-deploy.vercel.app"
@@ -12,18 +13,19 @@ $origin = $_SERVER["HTTP_ORIGIN"] ?? "";
 if (in_array($origin, $allowedOrigins, true)) {
     header("Access-Control-Allow-Origin: " . $origin);
 }
+
 header("Vary: Origin");
 header("Access-Control-Allow-Credentials: true");
 header("Access-Control-Allow-Methods: POST, OPTIONS");
 header("Access-Control-Allow-Headers: Content-Type");
 
-// Handle browser preflight request
+// Handle preflight
 if ($_SERVER["REQUEST_METHOD"] === "OPTIONS") {
     http_response_code(204);
     exit;
 }
 
-// Allow only POST requests
+// Allow only POST
 if ($_SERVER["REQUEST_METHOD"] !== "POST") {
     http_response_code(405);
     echo json_encode([
@@ -33,10 +35,7 @@ if ($_SERVER["REQUEST_METHOD"] !== "POST") {
     exit;
 }
 
-// Database connection
-require_once "../db.php";
-
-// Receive JSON data
+// Read JSON
 $data = json_decode(file_get_contents("php://input"), true);
 
 if (!is_array($data)) {
@@ -97,10 +96,13 @@ if (!in_array($role, ["job_seeker", "employer"], true)) {
 
 try {
 
-    // Securely hash password
+    // Database connection
+    require_once "../db.php";
+
+    // Hash password
     $hashedPassword = password_hash($password, PASSWORD_DEFAULT);
 
-    // Insert user into database
+    // Insert user
     $sql = "INSERT INTO users (name, email, password, phone, role)
             VALUES (:name, :email, :password, :phone, :role)";
 
@@ -123,7 +125,14 @@ try {
 
 } catch (PDOException $e) {
 
-    if ($e->getCode() === "23000") {
+    // Log the actual database error in Render
+    error_log("PartTimeHub registration database error: " . $e->getMessage());
+
+    // Detect duplicate email
+    $sqlState = $e->getCode();
+    $driverCode = $e->errorInfo[1] ?? null;
+
+    if ($sqlState === "23000" || $driverCode == 1062) {
 
         http_response_code(409);
 
@@ -141,6 +150,18 @@ try {
             "message" => "Registration failed. Please try again."
         ]);
     }
+
+} catch (Throwable $e) {
+
+    // Log unexpected PHP or connection errors
+    error_log("PartTimeHub registration error: " . $e->getMessage());
+
+    http_response_code(500);
+
+    echo json_encode([
+        "success" => false,
+        "message" => "Registration failed. Please try again."
+    ]);
 }
 
 ?>
