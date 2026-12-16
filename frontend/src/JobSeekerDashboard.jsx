@@ -317,6 +317,7 @@ function JobSeekerDashboard({ user, onLogout }) {
     }
   };
 
+  
   const fetchJobs = async () => {
     try {
       setLoading(true);
@@ -337,7 +338,8 @@ function JobSeekerDashboard({ user, onLogout }) {
     }
   };
 
-  
+  // FETCH RECOMMENDED JOBS
+  const fetchRecommendedJobs = async () => {
     setRecommendedLoading(true);
     setRecommendedMessage("");
 
@@ -346,89 +348,99 @@ function JobSeekerDashboard({ user, onLogout }) {
         method: "GET",
         credentials: "include"
       });
+
       const result = await response.json();
 
       if (response.ok && result.success) {
-        setRecommendedJobs(Array.isArray(result.jobs) ? result.jobs : []);
+        setRecommendedJobs(
+          Array.isArray(result.jobs) ? result.jobs : []
+        );
       } else {
-        setRecommendedMessage(result.message || "Unable to load recommended jobs.");
+        setRecommendedMessage(
+          result.message || "Unable to load recommended jobs."
+        );
       }
-    } catch (error) {const fetchRecommendedJobs = async () => {
+    } catch (error) {
       console.error("Recommended jobs error:", error);
-      setRecommendedMessage("Unable to connect to the server. Please try again.");
+      setRecommendedMessage(
+        "Unable to connect to the server. Please try again."
+      );
     } finally {
       setRecommendedLoading(false);
     }
   };
+
   // FETCH APPLICATIONS
-const fetchApplications = async () => {
-  setApplicationsLoading(true);
-  setApplicationsMessage("");
+  const fetchApplications = async () => {
+    setApplicationsLoading(true);
+    setApplicationsMessage("");
 
-  try {
-    const response = await fetch(`${API}/applications/list.php`, {
-      method: "GET",
-      credentials: "include"
-    });
+    try {
+      const response = await fetch(`${API}/applications/list.php`, {
+        method: "GET",
+        credentials: "include"
+      });
 
-    const result = await response.json();
+      const result = await response.json();
 
-    if (response.ok && result.success) {
-      const applicationList = Array.isArray(result.applications)
-        ? result.applications
-        : [];
+      if (response.ok && result.success) {
+        const applicationList = Array.isArray(result.applications)
+          ? result.applications
+          : [];
 
-      setApplications(applicationList);
+        setApplications(applicationList);
 
-      setAppliedJobs(
-        applicationList.map((app) => String(app.job_id))
-      );
-    } else {
+        setAppliedJobs(
+          applicationList.map((app) => String(app.job_id))
+        );
+      } else {
+        setApplicationsMessage(
+          result.message || "Unable to load your applications."
+        );
+      }
+    } catch (error) {
+      console.error("Fetch applications error:", error);
       setApplicationsMessage(
-        result.message || "Unable to load your applications."
+        "Unable to connect to the server. Please try again."
       );
+    } finally {
+      setApplicationsLoading(false);
     }
-  } catch (error) {
-    console.error("Fetch applications error:", error);
-    setApplicationsMessage(
-      "Unable to connect to the server. Please try again."
-    );
-  } finally {
-    setApplicationsLoading(false);
-  }
-};
+  };
 
-  
-  
-
+  // FETCH SAVED JOBS
   const fetchSavedJobs = async () => {
-  try {
-    const response = await fetch(`${API}/saved-jobs/list.php`, {
-      method: "GET",
-      credentials: "include"
-    });
+    try {
+      const response = await fetch(`${API}/saved-jobs/list.php`, {
+        method: "GET",
+        credentials: "include"
+      });
 
-    const result = await response.json();
+      const result = await response.json();
 
-    if (response.ok && result.success) {
-      const savedList = Array.isArray(result.jobs)
-        ? result.jobs
-        : [];
+      if (response.ok && result.success) {
+        const savedList = Array.isArray(result.jobs)
+          ? result.jobs
+          : [];
 
-      // Store complete saved job records
-      setSavedJobDetails(savedList);
+        setSavedJobDetails(savedList);
 
-      // Store IDs for bookmark status and sidebar count
-      setSavedJobs(
-        savedList.map((job) => String(job.id))
-      );
-    } else {
-      console.error("Fetch saved jobs error:", result.message);
+        setSavedJobs(
+          savedList.map((job) => String(job.id))
+        );
+      } else {
+        console.error("Fetch saved jobs error:", result.message);
+      }
+    } catch (error) {
+      console.error("Fetch saved jobs error:", error);
     }
-  } catch (error) {
-    console.error("Fetch saved jobs error:", error);
-  }
-};
+  };
+
+
+  
+  
+
+ 
 
   // LOAD PROFILE INCLUDING REPLACEMENT AVAILABILITY
   const fetchProfile = async () => {
@@ -660,7 +672,39 @@ const fetchApplications = async () => {
       if (response.ok && result.success) {
         setProfileMessage("Profile updated successfully!");
         setProfileError(false);
-        fetchRecommendedJobs();
+        (async () => {
+          setRecommendedLoading(true);
+          setRecommendedMessage("");
+
+          try {
+            const response = await fetch(
+              `${API}/jobs/recommended.php`,
+              {
+                method: "GET",
+                credentials: "include"
+              }
+            );
+
+            const result = await response.json();
+
+            if (response.ok && result.success) {
+              setRecommendedJobs(
+                Array.isArray(result.jobs) ? result.jobs : []
+              );
+            } else {
+              setRecommendedMessage(
+                result.message || "Unable to load recommended jobs."
+              );
+            }
+          } catch (error) {
+            console.error("Recommended jobs error:", error);
+            setRecommendedMessage(
+              "Unable to connect to the server. Please try again."
+            );
+          } finally {
+            setRecommendedLoading(false);
+          }
+        })();
       } else {
         setProfileMessage(result.message || "Unable to update profile.");
         setProfileError(true);
@@ -678,7 +722,39 @@ const fetchApplications = async () => {
     fetchJobs();
     fetchApplications();
     fetchSavedJobs();
-    fetchRecommendedJobs();
+    (async () => {
+      setRecommendedLoading(true);
+      setRecommendedMessage("");
+
+      try {
+        const response = await fetch(
+          `${API}/jobs/recommended.php`,
+          {
+            method: "GET",
+            credentials: "include"
+          }
+        );
+
+        const result = await response.json();
+
+        if (response.ok && result.success) {
+          setRecommendedJobs(
+            Array.isArray(result.jobs) ? result.jobs : []
+          );
+        } else {
+          setRecommendedMessage(
+            result.message || "Unable to load recommended jobs."
+          );
+        }
+      } catch (error) {
+        console.error("Recommended jobs error:", error);
+        setRecommendedMessage(
+          "Unable to connect to the server. Please try again."
+        );
+      } finally {
+        setRecommendedLoading(false);
+      }
+    })();
   }, []);
 
   useEffect(() => {
@@ -1718,14 +1794,78 @@ const filteredJobs = jobList.filter((job) => {
                         </h2>
                         <p>Jobs matched with your skills, location, available days and salary preferences.</p>
                       </div>
-                      <button type="button" className="pt-refresh-button" onClick={fetchRecommendedJobs} disabled={recommendedLoading}>
+                      <button type="button" className="pt-refresh-button" onClick={async () => {
+                                setRecommendedLoading(true);
+                                setRecommendedMessage("");
+
+                                try {
+                                  const response = await fetch(
+                                    `${API}/jobs/recommended.php`,
+                                    {
+                                      method: "GET",
+                                      credentials: "include"
+                                    }
+                                  );
+
+                                  const result = await response.json();
+
+                                  if (response.ok && result.success) {
+                                    setRecommendedJobs(
+                                      Array.isArray(result.jobs) ? result.jobs : []
+                                    );
+                                  } else {
+                                    setRecommendedMessage(
+                                      result.message || "Unable to load recommended jobs."
+                                    );
+                                  }
+                                } catch (error) {
+                                  console.error("Recommended jobs error:", error);
+                                  setRecommendedMessage(
+                                    "Unable to connect to the server. Please try again."
+                                  );
+                                } finally {
+                                  setRecommendedLoading(false);
+                                }
+                              }} disabled={recommendedLoading}>
                         <RefreshCw size={16} className={recommendedLoading ? "pt-refreshing" : ""} /> Refresh
                       </button>
                     </div>
 
                     {recommendedLoading && <div className="pt-empty-state"><div className="pt-loading-spinner" /><p>Finding jobs that match your preferences...</p></div>}
                     {!recommendedLoading && recommendedMessage && (
-                      <div className="pt-empty-state"><p>{recommendedMessage}</p><button type="button" className="pt-modal-done" onClick={fetchRecommendedJobs}>Try Again</button></div>
+                      <div className="pt-empty-state"><p>{recommendedMessage}</p><button type="button" className="pt-modal-done" onClick={async () => {
+                                setRecommendedLoading(true);
+                                setRecommendedMessage("");
+
+                                try {
+                                  const response = await fetch(
+                                    `${API}/jobs/recommended.php`,
+                                    {
+                                      method: "GET",
+                                      credentials: "include"
+                                    }
+                                  );
+
+                                  const result = await response.json();
+
+                                  if (response.ok && result.success) {
+                                    setRecommendedJobs(
+                                      Array.isArray(result.jobs) ? result.jobs : []
+                                    );
+                                  } else {
+                                    setRecommendedMessage(
+                                      result.message || "Unable to load recommended jobs."
+                                    );
+                                  }
+                                } catch (error) {
+                                  console.error("Recommended jobs error:", error);
+                                  setRecommendedMessage(
+                                    "Unable to connect to the server. Please try again."
+                                  );
+                                } finally {
+                                  setRecommendedLoading(false);
+                                }
+                              }}>Try Again</button></div>
                     )}
                     {!recommendedLoading && !recommendedMessage && recommendedJobs.length === 0 && (
                       <div className="pt-empty-state">
