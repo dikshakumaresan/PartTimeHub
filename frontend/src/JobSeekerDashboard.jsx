@@ -337,7 +337,7 @@ function JobSeekerDashboard({ user, onLogout }) {
     }
   };
 
-  const fetchRecommendedJobs = async () => {
+  
     setRecommendedLoading(true);
     setRecommendedMessage("");
 
@@ -353,13 +353,50 @@ function JobSeekerDashboard({ user, onLogout }) {
       } else {
         setRecommendedMessage(result.message || "Unable to load recommended jobs.");
       }
-    } catch (error) {
+    } catch (error) {const fetchRecommendedJobs = async () => {
       console.error("Recommended jobs error:", error);
       setRecommendedMessage("Unable to connect to the server. Please try again.");
     } finally {
       setRecommendedLoading(false);
     }
   };
+  // FETCH APPLICATIONS
+const fetchApplications = async () => {
+  setApplicationsLoading(true);
+  setApplicationsMessage("");
+
+  try {
+    const response = await fetch(`${API}/applications/list.php`, {
+      method: "GET",
+      credentials: "include"
+    });
+
+    const result = await response.json();
+
+    if (response.ok && result.success) {
+      const applicationList = Array.isArray(result.applications)
+        ? result.applications
+        : [];
+
+      setApplications(applicationList);
+
+      setAppliedJobs(
+        applicationList.map((app) => String(app.job_id))
+      );
+    } else {
+      setApplicationsMessage(
+        result.message || "Unable to load your applications."
+      );
+    }
+  } catch (error) {
+    console.error("Fetch applications error:", error);
+    setApplicationsMessage(
+      "Unable to connect to the server. Please try again."
+    );
+  } finally {
+    setApplicationsLoading(false);
+  }
+};
 
   
   
