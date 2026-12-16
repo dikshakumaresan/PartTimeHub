@@ -1,31 +1,61 @@
 
 <?php
 
-session_set_cookie_params([
-    "lifetime" => 0,
-    "path" => "/",
-    "secure" => false,
-    "httponly" => true,
-    "samesite" => "Lax"
-]);
+// Allow requests from local development and deployed frontend
+$allowedOrigins = [
+    "http://localhost:5173",
+    "https://parttimehub-deploy.vercel.app"
+];
 
-session_start();
+$origin = $_SERVER["HTTP_ORIGIN"] ?? "";
 
-header("Access-Control-Allow-Origin: http://localhost:5173");
+if (in_array($origin, $allowedOrigins, true)) {
+    header("Access-Control-Allow-Origin: " . $origin);
+}
+
+header("Vary: Origin");
 header("Access-Control-Allow-Credentials: true");
 header("Access-Control-Allow-Methods: GET, OPTIONS");
 header("Access-Control-Allow-Headers: Content-Type");
-header("Content-Type: application/json");
+header("Content-Type: application/json; charset=UTF-8");
 
+// Handle preflight request
 if ($_SERVER["REQUEST_METHOD"] === "OPTIONS") {
     http_response_code(200);
     exit;
 }
 
+// Allow only GET requests
+if ($_SERVER["REQUEST_METHOD"] !== "GET") {
+    http_response_code(405);
+
+    echo json_encode([
+        "success" => false,
+        "message" => "Method not allowed."
+    ]);
+    exit;
+}
+
+// Configure session cookie for deployed and local frontend
+$isProduction = ($origin === "https://parttimehub-deploy.vercel.app");
+
+session_set_cookie_params([
+    "lifetime" => 0,
+    "path" => "/",
+    "secure" => $isProduction,
+    "httponly" => true,
+    "samesite" => $isProduction ? "None" : "Lax"
+]);
+
+session_start();
+
+// Database connection
 require_once __DIR__ . "/../db.php";
 
+// Check login
 if (!isset($_SESSION["user"]["id"])) {
     http_response_code(401);
+
     echo json_encode([
         "success" => false,
         "message" => "Please log in first."
@@ -33,8 +63,10 @@ if (!isset($_SESSION["user"]["id"])) {
     exit;
 }
 
-if ($_SESSION["user"]["role"] !== "employer") {
+// Check employer role
+if (($_SESSION["user"]["role"] ?? "") !== "employer") {
     http_response_code(403);
+
     echo json_encode([
         "success" => false,
         "message" => "Only employers can view replacement workers."
@@ -43,10 +75,13 @@ if ($_SESSION["user"]["role"] !== "employer") {
 }
 
 try {
+
+    // Read search filters
     $location = trim($_GET["location"] ?? "");
     $skills = trim($_GET["skills"] ?? "");
     $availability = trim($_GET["availability"] ?? "");
 
+    // Base SQL query
     $sql = "
         SELECT
             id,
@@ -70,22 +105,32 @@ try {
 
     $params = [];
 
+    // Location filter
     if ($location !== "") {
+
         $sql .= "
             AND (
                 location LIKE :location
                 OR preferred_location LIKE :location
             )
         ";
+
         $params[":location"] = "%" . $location . "%";
     }
 
+    // Skills filter
     if ($skills !== "") {
-        $sql .= " AND skills LIKE :skills";
+
+        $sql .= "
+            AND skills LIKE :skills
+        ";
+
         $params[":skills"] = "%" . $skills . "%";
     }
 
+    // Availability filter
     if ($availability !== "") {
+
         $sql .= "
             AND (
                 availability LIKE :availability
@@ -93,16 +138,20 @@ try {
                 OR available_hours LIKE :availability
             )
         ";
+
         $params[":availability"] = "%" . $availability . "%";
     }
 
+    // Latest workers first
     $sql .= " ORDER BY id DESC";
 
+    // Execute query
     $stmt = $pdo->prepare($sql);
     $stmt->execute($params);
 
     $workers = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
+    // Successful response
     echo json_encode([
         "success" => true,
         "count" => count($workers),
@@ -110,6 +159,9 @@ try {
     ]);
 
 } catch (PDOException $e) {
+
+    error_log("Replacement workers error: " . $e->getMessage());
+
     http_response_code(500);
 
     echo json_encode([
