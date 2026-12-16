@@ -1,19 +1,22 @@
 
 <?php
 
-// Configure session exactly like login.php
-session_set_cookie_params([
-    "lifetime" => 0,
-    "path" => "/",
-    "secure" => false,
-    "httponly" => true,
-    "samesite" => "Lax"
-]);
+// =====================================
+// CORS CONFIGURATION
+// =====================================
 
-session_start();
+$allowedOrigins = [
+    "http://localhost:5173",
+    "https://parttimehub-deploy.vercel.app"
+];
 
-// Allow React frontend
-header("Access-Control-Allow-Origin: http://localhost:5173");
+$origin = $_SERVER["HTTP_ORIGIN"] ?? "";
+
+if (in_array($origin, $allowedOrigins, true)) {
+    header("Access-Control-Allow-Origin: " . $origin);
+}
+
+header("Vary: Origin");
 header("Access-Control-Allow-Credentials: true");
 header("Access-Control-Allow-Methods: GET, POST, OPTIONS");
 header("Access-Control-Allow-Headers: Content-Type");
@@ -25,10 +28,32 @@ if ($_SERVER["REQUEST_METHOD"] === "OPTIONS") {
     exit;
 }
 
-// Database connection
+// =====================================
+// SESSION CONFIGURATION
+// =====================================
+
+$isProduction = ($origin === "https://parttimehub-deploy.vercel.app");
+
+session_set_cookie_params([
+    "lifetime" => 0,
+    "path" => "/",
+    "secure" => $isProduction,
+    "httponly" => true,
+    "samesite" => $isProduction ? "None" : "Lax"
+]);
+
+session_start();
+
+// =====================================
+// DATABASE CONNECTION
+// =====================================
+
 require_once __DIR__ . "/../db.php";
 
-// Check login
+// =====================================
+// CHECK LOGIN
+// =====================================
+
 if (!isset($_SESSION["user"]["id"])) {
     http_response_code(401);
 
@@ -36,6 +61,7 @@ if (!isset($_SESSION["user"]["id"])) {
         "success" => false,
         "message" => "Please log in first"
     ]);
+
     exit;
 }
 
@@ -79,6 +105,7 @@ if ($_SERVER["REQUEST_METHOD"] === "GET") {
             "success" => false,
             "message" => "Profile not found"
         ]);
+
         exit;
     }
 
@@ -109,6 +136,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             "success" => false,
             "message" => "Invalid request data"
         ]);
+
         exit;
     }
 
@@ -127,6 +155,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             "success" => false,
             "message" => "Name is required"
         ]);
+
         exit;
     }
 
@@ -143,12 +172,14 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             "success" => false,
             "message" => "One or more fields are too long"
         ]);
+
         exit;
     }
 
     // Fetch current preferences
-    // This preserves existing values if older React code
+    // Preserve existing values if older React code
     // does not send the new fields.
+
     $currentStmt = $pdo->prepare("
         SELECT
             preferred_location,
@@ -163,6 +194,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     ");
 
     $currentStmt->execute([$userId]);
+
     $current = $currentStmt->fetch(PDO::FETCH_ASSOC);
 
     if (!$current) {
@@ -172,6 +204,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             "success" => false,
             "message" => "Profile not found"
         ]);
+
         exit;
     }
 
@@ -220,6 +253,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                 "success" => false,
                 "message" => "Invalid replacement availability value"
             ]);
+
             exit;
         }
 
@@ -228,9 +262,14 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     }
 
     // Convert empty values to NULL
-    $preferredLocation = $preferredLocation === "" ? null : $preferredLocation;
-    $availableDays = $availableDays === "" ? null : $availableDays;
-    $availableHours = $availableHours === "" ? null : $availableHours;
+    $preferredLocation =
+        $preferredLocation === "" ? null : $preferredLocation;
+
+    $availableDays =
+        $availableDays === "" ? null : $availableDays;
+
+    $availableHours =
+        $availableHours === "" ? null : $availableHours;
 
     // Validate preference field lengths
     if (
@@ -244,6 +283,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             "success" => false,
             "message" => "Availability preference fields are too long"
         ]);
+
         exit;
     }
 
@@ -252,6 +292,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     $salaryMax = null;
 
     if ($salaryMinInput !== null && $salaryMinInput !== "") {
+
         if (!is_numeric($salaryMinInput) || $salaryMinInput < 0) {
             http_response_code(400);
 
@@ -259,6 +300,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                 "success" => false,
                 "message" => "Enter a valid minimum salary"
             ]);
+
             exit;
         }
 
@@ -266,6 +308,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     }
 
     if ($salaryMaxInput !== null && $salaryMaxInput !== "") {
+
         if (!is_numeric($salaryMaxInput) || $salaryMaxInput < 0) {
             http_response_code(400);
 
@@ -273,6 +316,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                 "success" => false,
                 "message" => "Enter a valid maximum salary"
             ]);
+
             exit;
         }
 
@@ -290,6 +334,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             "success" => false,
             "message" => "Maximum salary must be greater than or equal to minimum salary"
         ]);
+
         exit;
     }
 
@@ -302,20 +347,29 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     ];
 
     if ($salaryTypeInput === "" || $salaryTypeInput === null) {
+
         $salaryType = null;
+
     } elseif (in_array($salaryTypeInput, $allowedSalaryTypes, true)) {
+
         $salaryType = $salaryTypeInput;
+
     } else {
+
         http_response_code(400);
 
         echo json_encode([
             "success" => false,
             "message" => "Invalid salary type"
         ]);
+
         exit;
     }
 
-    // Update complete profile
+    // =====================================
+    // UPDATE COMPLETE PROFILE
+    // =====================================
+
     $stmt = $pdo->prepare("
         UPDATE users
         SET

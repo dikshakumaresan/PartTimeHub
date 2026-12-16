@@ -1,22 +1,39 @@
+
 <?php
 
-header("Access-Control-Allow-Origin: http://localhost:5173");
+// CORS configuration
+$allowedOrigins = [
+    "http://localhost:5173",
+    "https://parttimehub-deploy.vercel.app"
+];
+
+$origin = $_SERVER["HTTP_ORIGIN"] ?? "";
+
+if (in_array($origin, $allowedOrigins, true)) {
+    header("Access-Control-Allow-Origin: " . $origin);
+}
+
+header("Vary: Origin");
 header("Access-Control-Allow-Methods: GET, POST, OPTIONS");
 header("Access-Control-Allow-Headers: Content-Type");
 header("Access-Control-Allow-Credentials: true");
 header("Content-Type: application/json; charset=UTF-8");
 
+// Handle preflight request
 if ($_SERVER["REQUEST_METHOD"] === "OPTIONS") {
     http_response_code(200);
     exit;
 }
 
+// Session configuration
+$isProduction = ($origin === "https://parttimehub-deploy.vercel.app");
+
 session_set_cookie_params([
     "lifetime" => 0,
     "path" => "/",
-    "secure" => false,
+    "secure" => $isProduction,
     "httponly" => true,
-    "samesite" => "Lax"
+    "samesite" => $isProduction ? "None" : "Lax"
 ]);
 
 session_start();
