@@ -35,25 +35,24 @@ session_set_cookie_params([
 
 session_start();
 
-if ($_SERVER["REQUEST_METHOD"] !== "POST") {
-    http_response_code(405);
+function respond($status, $message) {
+    http_response_code($status);
     echo json_encode([
         "success" => false,
-        "message" => "Invalid request method."
+        "message" => $message
     ]);
     exit;
+}
+
+if ($_SERVER["REQUEST_METHOD"] !== "POST") {
+    respond(405, "Invalid request method.");
 }
 
 if (
     !isset($_SESSION["user"]) ||
     $_SESSION["user"]["role"] !== "job_seeker"
 ) {
-    http_response_code(401);
-    echo json_encode([
-        "success" => false,
-        "message" => "Please log in as a job seeker."
-    ]);
-    exit;
+    respond(401, "Please log in as a job seeker.");
 }
 
 require_once __DIR__ . "/../db.php";
@@ -64,12 +63,7 @@ $jobId = isset($data["job_id"]) ? (int)$data["job_id"] : 0;
 $userId = (int)$_SESSION["user"]["id"];
 
 if ($jobId <= 0) {
-    http_response_code(400);
-    echo json_encode([
-        "success" => false,
-        "message" => "Invalid job ID."
-    ]);
-    exit;
+    respond(400, "Invalid job ID.");
 }
 
 try {
@@ -87,21 +81,26 @@ try {
     ]);
 
     if (!$check->fetch()) {
-        http_response_code(404);
-        echo json_encode([
-            "success" => false,
-            "message" => "Job not found or no longer active."
-        ]);
-        exit;
+        respond(404, "Job not found or no longer active.");
     }
 
-    // Save the job.
+    // Generate a unique ID using the TiDB sequence.
+    $idStmt = $pdo->query(
+        "SELECT NEXTVAL(saved_jobs_id_seq) AS new_id"
+    );
+
+    $newId = $idStmt->fetch(PDO::FETCH_ASSOC)["new_id"];
+
+    // Insert the saved job with an explicit ID.
     $stmt = $pdo->prepare(
-        "INSERT INTO saved_jobs (user_id, job_id)
-         VALUES (:user_id, :job_id)"
+        "INSERT INTO saved_jobs
+        (id, user_id, job_id)
+        VALUES
+        (:id, :user_id, :job_id)"
     );
 
     $stmt->execute([
+        ":id" => $newId,
         ":user_id" => $userId,
         ":job_id" => $jobId
     ]);
@@ -113,25 +112,13 @@ try {
 
 } catch (PDOException $e) {
 
-    // Handle duplicate saved jobs.
     if ($e->getCode() === "23000") {
-        http_response_code(409);
-
-        echo json_encode([
-            "success" => false,
-            "message" => "You have already saved this job."
-        ]);
-
-    } else {
-        error_log("Save job error: " . $e->getMessage());
-
-        http_response_code(500);
-
-        echo json_encode([
-            "success" => false,
-            "message" => "Unable to save job."
-        ]);
+        respond(409, "You have already saved this job.");
     }
+
+    error_log("Save job error: " . $e->getMessage());
+
+    respond(500, "Unable to save job.");
 }
 
 ?>

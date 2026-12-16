@@ -23,7 +23,6 @@ if ($_SERVER["REQUEST_METHOD"] === "OPTIONS") {
     exit;
 }
 
-// Configure session cookie for local and deployed environments.
 $isProduction = ($origin === "https://parttimehub-deploy.vercel.app");
 
 session_set_cookie_params([
@@ -88,7 +87,7 @@ if (
     respond(400, "Location or availability is too long.");
 }
 
-$userId = $_SESSION["user"]["id"];
+$userId = (int)$_SESSION["user"]["id"];
 
 try {
 
@@ -96,7 +95,8 @@ try {
     $jobStmt = $pdo->prepare(
         "SELECT id, opening_version
          FROM jobs
-         WHERE id = :job_id AND status = 'active'
+         WHERE id = :job_id
+         AND status = 'active'
          LIMIT 1"
     );
 
@@ -110,10 +110,18 @@ try {
         respond(404, "This job is no longer available.");
     }
 
-    // Insert application using the current opening version.
+    // Generate a unique ID using the TiDB sequence.
+    $idStmt = $pdo->query(
+        "SELECT NEXTVAL(applications_id_seq) AS new_id"
+    );
+
+    $newId = $idStmt->fetch(PDO::FETCH_ASSOC)["new_id"];
+
+    // Insert application with explicit ID.
     $insertStmt = $pdo->prepare(
         "INSERT INTO applications
         (
+            id,
             job_id,
             user_id,
             job_opening_version,
@@ -123,6 +131,7 @@ try {
         )
         VALUES
         (
+            :id,
             :job_id,
             :user_id,
             :opening_version,
@@ -133,6 +142,7 @@ try {
     );
 
     $insertStmt->execute([
+        ":id" => $newId,
         ":job_id" => $jobId,
         ":user_id" => $userId,
         ":opening_version" => $job["opening_version"],
