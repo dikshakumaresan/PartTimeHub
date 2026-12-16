@@ -53,7 +53,7 @@ function PostJob() {
 
     try {
       const response = await fetch(
-        "/api/jobs/create.php",
+        "https://parttimehub-backend.onrender.com/api/jobs/create.php",
         {
           method: "POST",
           headers: {
@@ -69,9 +69,7 @@ function PostJob() {
 
       const result = await response.json();
 
-      setMessage(
-        result.message || "Something went wrong."
-      );
+      setMessage(result.message || "Something went wrong.");
 
       if (response.ok && result.success) {
         setFormData({ ...initialFormData });
@@ -95,7 +93,6 @@ function PostJob() {
         </p>
 
         <form onSubmit={handleSubmit}>
-
           <label style={styles.label}>Job Title</label>
           <input
             style={styles.input}
@@ -244,7 +241,6 @@ function PostJob() {
           {message && (
             <p style={styles.message}>{message}</p>
           )}
-
         </form>
       </div>
     </div>
