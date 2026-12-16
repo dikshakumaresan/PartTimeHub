@@ -99,16 +99,27 @@ try {
     // Database connection
     require_once "../db.php";
 
+    // Generate a unique user ID from TiDB sequence
+    $idStmt = $conn->query("SELECT NEXTVAL(users_id_seq)");
+    $userId = (int) $idStmt->fetchColumn();
+
+    if ($userId <= 0) {
+        throw new RuntimeException("Failed to generate user ID");
+    }
+
     // Hash password
     $hashedPassword = password_hash($password, PASSWORD_DEFAULT);
 
-    // Insert user
-    $sql = "INSERT INTO users (name, email, password, phone, role)
-            VALUES (:name, :email, :password, :phone, :role)";
+    // Insert user with generated ID
+    $sql = "INSERT INTO users
+            (id, name, email, password, phone, role)
+            VALUES
+            (:id, :name, :email, :password, :phone, :role)";
 
     $stmt = $conn->prepare($sql);
 
     $stmt->execute([
+        ":id" => $userId,
         ":name" => $name,
         ":email" => $email,
         ":password" => $hashedPassword,
@@ -125,7 +136,7 @@ try {
 
 } catch (PDOException $e) {
 
-    // Log the actual database error in Render
+    // Log actual database error in Render
     error_log("PartTimeHub registration database error: " . $e->getMessage());
 
     // Detect duplicate email
