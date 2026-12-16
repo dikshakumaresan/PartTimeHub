@@ -1,7 +1,18 @@
 
 <?php
 
-header("Access-Control-Allow-Origin: http://localhost:5173");
+$allowedOrigins = [
+    "http://localhost:5173",
+    "https://parttimehub-deploy.vercel.app"
+];
+
+$origin = $_SERVER["HTTP_ORIGIN"] ?? "";
+
+if (in_array($origin, $allowedOrigins, true)) {
+    header("Access-Control-Allow-Origin: " . $origin);
+    header("Vary: Origin");
+}
+
 header("Access-Control-Allow-Credentials: true");
 header("Access-Control-Allow-Methods: GET, OPTIONS");
 header("Access-Control-Allow-Headers: Content-Type");
@@ -12,6 +23,18 @@ if ($_SERVER["REQUEST_METHOD"] === "OPTIONS") {
     exit;
 }
 
+$isProduction = ($origin === "https://parttimehub-deploy.vercel.app");
+
+session_set_cookie_params([
+    "lifetime" => 0,
+    "path" => "/",
+    "secure" => $isProduction,
+    "httponly" => true,
+    "samesite" => $isProduction ? "None" : "Lax"
+]);
+
+session_start();
+
 if ($_SERVER["REQUEST_METHOD"] !== "GET") {
     http_response_code(405);
     echo json_encode([
@@ -20,8 +43,6 @@ if ($_SERVER["REQUEST_METHOD"] !== "GET") {
     ]);
     exit;
 }
-
-session_start();
 
 if (!isset($_SESSION["user"]["id"])) {
     http_response_code(401);
