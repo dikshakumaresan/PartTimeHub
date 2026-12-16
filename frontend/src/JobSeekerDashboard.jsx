@@ -14,9 +14,10 @@ function JobSeekerDashboard({ user, onLogout }) {
   const API = "https://parttimehub-backend.onrender.com/api";
 
   const [jobs, setJobs] = useState([]);
+  const [savedJobDetails, setSavedJobDetails] = useState([]);
   const [applications, setApplications] = useState([]);
   const [recommendedJobs, setRecommendedJobs] = useState([]);
-  const [recommendedLoading, setRecommendedLoading] = useState(false);
+  const [recommendedLoading, setRecommendedLoading] = useState(false); 
   const [recommendedMessage, setRecommendedMessage] = useState("");
 
   const [search, setSearch] = useState("");
@@ -360,51 +361,37 @@ function JobSeekerDashboard({ user, onLogout }) {
     }
   };
 
-  const fetchApplications = async () => {
-    setApplicationsLoading(true);
-    setApplicationsMessage("");
-
-    try {
-      const response = await fetch(`${API}/applications/list.php`, {
-        method: "GET",
-        credentials: "include"
-      });
-      const result = await response.json();
-
-      if (response.ok && result.success) {
-        const list = Array.isArray(result.applications) ? result.applications : [];
-        setApplications(list);
-        setAppliedJobs(list.map((app) => String(app.job_id)));
-      } else {
-        setApplicationsMessage(result.message || "Unable to load your applications.");
-      }
-    } catch (error) {
-      console.error("Fetch applications error:", error);
-      setApplicationsMessage("Unable to connect to the server. Please try again.");
-    } finally {
-      setApplicationsLoading(false);
-    }
-  };
+  
+  
 
   const fetchSavedJobs = async () => {
-    try {
-      const response = await fetch(`${API}/saved-jobs/list.php`, {
-        method: "GET",
-        credentials: "include"
-      });
-      const result = await response.json();
+  try {
+    const response = await fetch(`${API}/saved-jobs/list.php`, {
+      method: "GET",
+      credentials: "include"
+    });
 
-      if (response.ok && result.success) {
-        setSavedJobs(
-          (Array.isArray(result.jobs) ? result.jobs : []).map((job) => String(job.id))
-        );
-      } else {
-        console.error("Fetch saved jobs error:", result.message);
-      }
-    } catch (error) {
-      console.error("Fetch saved jobs error:", error);
+    const result = await response.json();
+
+    if (response.ok && result.success) {
+      const savedList = Array.isArray(result.jobs)
+        ? result.jobs
+        : [];
+
+      // Store complete saved job records
+      setSavedJobDetails(savedList);
+
+      // Store IDs for bookmark status and sidebar count
+      setSavedJobs(
+        savedList.map((job) => String(job.id))
+      );
+    } else {
+      console.error("Fetch saved jobs error:", result.message);
     }
-  };
+  } catch (error) {
+    console.error("Fetch saved jobs error:", error);
+  }
+};
 
   // LOAD PROFILE INCLUDING REPLACEMENT AVAILABILITY
   const fetchProfile = async () => {
@@ -666,42 +653,48 @@ function JobSeekerDashboard({ user, onLogout }) {
   }, [activeTab]);
 
   const toggleSave = async (jobId) => {
-    const id = String(jobId);
-    const isSaved = savedJobs.includes(id);
+  const id = String(jobId);
+  const isSaved = savedJobs.includes(id);
 
-    if (savingJobId !== null) return;
+  if (savingJobId !== null) return;
 
-    setSavingJobId(id);
-    setMessage("");
+  setSavingJobId(id);
+  setMessage("");
 
-    try {
-      const response = await fetch(
-        `${API}/saved-jobs/${isSaved ? "remove.php" : "save.php"}`,
-        {
-          method: "POST",
-          credentials: "include",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ job_id: jobId })
-        }
-      );
-      const result = await response.json();
-
-      if (response.ok && result.success) {
-        setSavedJobs((previous) =>
-          isSaved
-            ? previous.filter((savedId) => savedId !== id)
-            : previous.includes(id) ? previous : [...previous, id]
-        );
-      } else {
-        setMessage(result.message || "Unable to update saved jobs.");
+  try {
+    const response = await fetch(
+      `${API}/saved-jobs/${isSaved ? "remove.php" : "save.php"}`,
+      {
+        method: "POST",
+        credentials: "include",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          job_id: jobId
+        })
       }
-    } catch (error) {
-      console.error("Save job error:", error);
-      setMessage("Unable to connect to the server. Please try again.");
-    } finally {
-      setSavingJobId(null);
+    );
+
+    const result = await response.json();
+
+    if (response.ok && result.success) {
+      await fetchSavedJobs();
+    } else {
+      setMessage(
+        result.message || "Unable to update saved jobs."
+      );
     }
-  };
+  } catch (error) {
+    console.error("Save job error:", error);
+
+    setMessage(
+      "Unable to connect to the server. Please try again."
+    );
+  } finally {
+    setSavingJobId(null);
+  }
+};
 
   const openJobDetails = (job) => {
     setSelectedJob(job);
@@ -775,28 +768,43 @@ function JobSeekerDashboard({ user, onLogout }) {
     }
   };
 
-  const filteredJobs = jobs.filter((job) => {
-    const matchesSearch = [
-      job.title, job.location, job.job_category, job.employer_name
-    ].some((value) =>
-      String(value || "").toLowerCase().includes(search.toLowerCase())
-    );
+  const jobList =
+  activeTab === "saved-jobs" ? savedJobDetails : jobs;
 
-    const matchesCategory = category === "all" || job.job_category === category;
-    const matchesWorkMode = workMode === "all" || job.work_mode === workMode;
-    const matchesSaved = activeTab !== "saved-jobs" || savedJobs.includes(String(job.id));
+const filteredJobs = jobList.filter((job) => {
+  const matchesSearch = [
+    job.title,
+    job.location,
+    job.job_category,
+    job.employer_name
+  ].some((value) =>
+    String(value || "").toLowerCase().includes(search.toLowerCase())
+  );
 
-    const urgentTypes = ["one_day", "weekend", "temporary", "part_time"];
-    const matchesUrgent = activeTab !== "urgent-jobs" ||
-      (urgentTypes.includes(job.work_type) &&
-        (urgentType === "all" || job.work_type === urgentType));
+  const matchesCategory =
+    category === "all" || job.job_category === category;
 
-    const matchesRecurring =
-      activeTab !== "recurring-jobs" || job.work_type === "recurring";
+  const matchesWorkMode =
+    workMode === "all" || job.work_mode === workMode;
 
-    return matchesSearch && matchesCategory && matchesWorkMode &&
-      matchesSaved && matchesUrgent && matchesRecurring;
-  });
+  const urgentTypes = ["one_day", "weekend", "temporary", "part_time"];
+
+  const matchesUrgent =
+    activeTab !== "urgent-jobs" ||
+    (urgentTypes.includes(job.work_type) &&
+      (urgentType === "all" || job.work_type === urgentType));
+
+  const matchesRecurring =
+    activeTab !== "recurring-jobs" || job.work_type === "recurring";
+
+  return (
+    matchesSearch &&
+    matchesCategory &&
+    matchesWorkMode &&
+    matchesUrgent &&
+    matchesRecurring
+  );
+});
 
   const formatText = (value) =>
     String(value || "").replaceAll("_", " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
