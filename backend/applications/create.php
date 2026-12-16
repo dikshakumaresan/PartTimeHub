@@ -11,6 +11,7 @@ $origin = $_SERVER["HTTP_ORIGIN"] ?? "";
 if (in_array($origin, $allowedOrigins, true)) {
     header("Access-Control-Allow-Origin: " . $origin);
 }
+
 header("Vary: Origin");
 header("Access-Control-Allow-Methods: POST, OPTIONS");
 header("Access-Control-Allow-Headers: Content-Type");
@@ -22,12 +23,15 @@ if ($_SERVER["REQUEST_METHOD"] === "OPTIONS") {
     exit;
 }
 
+// Configure session cookie for local and deployed environments.
+$isProduction = ($origin === "https://parttimehub-deploy.vercel.app");
+
 session_set_cookie_params([
     "lifetime" => 0,
     "path" => "/",
-    "secure" => false,
+    "secure" => $isProduction,
     "httponly" => true,
-    "samesite" => "Lax"
+    "samesite" => $isProduction ? "None" : "Lax"
 ]);
 
 session_start();
@@ -144,7 +148,6 @@ try {
 
 } catch (PDOException $e) {
 
-    // Duplicate application for the same opening.
     if ($e->getCode() === "23000") {
         respond(409, "You have already applied for this job.");
     }
