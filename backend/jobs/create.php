@@ -205,7 +205,17 @@ $interviewRequired = $jobCategory === "tech" ? 1 : 0;
 $resumeRequired = 0;
 
 try {
+
+    // Generate a unique job ID using the TiDB sequence.
+    $idStmt = $pdo->query("SELECT NEXTVAL(jobs_id_seq)");
+    $jobId = $idStmt->fetchColumn();
+
+    if (!$jobId) {
+        throw new Exception("Unable to generate job ID.");
+    }
+
     $sql = "INSERT INTO jobs (
+        id,
         employer_id,
         title,
         description,
@@ -220,6 +230,7 @@ try {
         interview_required,
         resume_required
     ) VALUES (
+        :id,
         :employer_id,
         :title,
         :description,
@@ -238,6 +249,7 @@ try {
     $stmt = $pdo->prepare($sql);
 
     $stmt->execute([
+        ":id" => $jobId,
         ":employer_id" => $_SESSION["user"]["id"],
         ":title" => $title,
         ":description" => $description,
@@ -256,13 +268,15 @@ try {
     echo json_encode([
         "success" => true,
         "message" => "Job posted successfully!",
-        "job_id" => $pdo->lastInsertId()
+        "job_id" => (int)$jobId
     ]);
 
-} catch (PDOException $e) {
+} catch (Throwable $e) {
+
     error_log("Job posting error: " . $e->getMessage());
 
     http_response_code(500);
+
     echo json_encode([
         "success" => false,
         "message" => "Unable to post job. Please try again."
