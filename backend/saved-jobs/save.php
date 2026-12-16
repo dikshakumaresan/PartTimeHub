@@ -1,6 +1,18 @@
 
 <?php
-header("Access-Control-Allow-Origin: http://localhost:5173");
+
+$allowedOrigins = [
+    "http://localhost:5173",
+    "https://parttimehub-deploy.vercel.app"
+];
+
+$origin = $_SERVER["HTTP_ORIGIN"] ?? "";
+
+if (in_array($origin, $allowedOrigins, true)) {
+    header("Access-Control-Allow-Origin: " . $origin);
+}
+
+header("Vary: Origin");
 header("Access-Control-Allow-Methods: POST, OPTIONS");
 header("Access-Control-Allow-Headers: Content-Type");
 header("Access-Control-Allow-Credentials: true");
@@ -11,12 +23,14 @@ if ($_SERVER["REQUEST_METHOD"] === "OPTIONS") {
     exit;
 }
 
+$isProduction = ($origin === "https://parttimehub-deploy.vercel.app");
+
 session_set_cookie_params([
     "lifetime" => 0,
     "path" => "/",
-    "secure" => false,
+    "secure" => $isProduction,
     "httponly" => true,
-    "samesite" => "Lax"
+    "samesite" => $isProduction ? "None" : "Lax"
 ]);
 
 session_start();
@@ -59,10 +73,18 @@ if ($jobId <= 0) {
 }
 
 try {
+
+    // Check whether the job exists and is active.
     $check = $pdo->prepare(
-        "SELECT id FROM jobs WHERE id = :job_id AND status = 'active'"
+        "SELECT id
+         FROM jobs
+         WHERE id = :job_id
+         AND status = 'active'"
     );
-    $check->execute([":job_id" => $jobId]);
+
+    $check->execute([
+        ":job_id" => $jobId
+    ]);
 
     if (!$check->fetch()) {
         http_response_code(404);
@@ -73,6 +95,7 @@ try {
         exit;
     }
 
+    // Save the job.
     $stmt = $pdo->prepare(
         "INSERT INTO saved_jobs (user_id, job_id)
          VALUES (:user_id, :job_id)"
@@ -89,19 +112,26 @@ try {
     ]);
 
 } catch (PDOException $e) {
+
+    // Handle duplicate saved jobs.
     if ($e->getCode() === "23000") {
         http_response_code(409);
+
         echo json_encode([
             "success" => false,
             "message" => "You have already saved this job."
         ]);
+
     } else {
         error_log("Save job error: " . $e->getMessage());
+
         http_response_code(500);
+
         echo json_encode([
             "success" => false,
             "message" => "Unable to save job."
         ]);
     }
 }
+
 ?>
