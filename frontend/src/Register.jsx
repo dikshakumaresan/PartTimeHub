@@ -40,7 +40,7 @@ function Register({ onBack, onLogin }) {
 
     try {
       const response = await fetch(
-        "/api/auth/register.php",
+        "https://parttimehub-backend.onrender.com/api/auth/register.php",
         {
           method: "POST",
           headers: {

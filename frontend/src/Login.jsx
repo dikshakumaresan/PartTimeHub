@@ -16,7 +16,7 @@ function Login({ onBack, onRegister, onLoginSuccess }) {
 
     try {
       const response = await fetch(
-        "/api/auth/login.php",
+        "https://parttimehub-backend.onrender.com/api/auth/login.php",
         {
           method: "POST",
           headers: {
