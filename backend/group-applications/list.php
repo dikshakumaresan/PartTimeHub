@@ -11,6 +11,7 @@ $origin = $_SERVER["HTTP_ORIGIN"] ?? "";
 if (in_array($origin, $allowedOrigins, true)) {
     header("Access-Control-Allow-Origin: " . $origin);
 }
+
 header("Vary: Origin");
 header("Access-Control-Allow-Credentials: true");
 header("Access-Control-Allow-Methods: GET, OPTIONS");
@@ -49,7 +50,7 @@ require_once "../db.php";
 
 try {
 
-    $userId = $_SESSION["user"]["id"];
+    $userId = (int) $_SESSION["user"]["id"];
 
     $sql = "
         SELECT
@@ -65,6 +66,7 @@ try {
             j.salary,
             j.salary_type,
             j.work_type,
+
             COUNT(DISTINCT gm.id) AS member_count,
 
             CASE
@@ -73,15 +75,20 @@ try {
                 ELSE 0
             END AS is_leader
 
-        FROM group_application_members gm
-
-        INNER JOIN group_applications ga
-            ON gm.group_application_id = ga.id
+        FROM group_applications ga
 
         INNER JOIN jobs j
             ON ga.job_id = j.id
 
-        WHERE gm.user_id = :member_user_id
+        INNER JOIN group_application_members gm
+            ON gm.group_application_id = ga.id
+
+        WHERE EXISTS (
+            SELECT 1
+            FROM group_application_members my_membership
+            WHERE my_membership.group_application_id = ga.id
+              AND my_membership.user_id = :member_user_id
+        )
 
         GROUP BY
             ga.id,
@@ -116,12 +123,13 @@ try {
 
 } catch (PDOException $e) {
 
+    error_log("List group applications error: " . $e->getMessage());
+
     http_response_code(500);
 
     echo json_encode([
         "success" => false,
-        "message" => "Failed to load groups",
-        "error" => $e->getMessage()
+        "message" => "Failed to load groups"
     ]);
 }
 ?>
