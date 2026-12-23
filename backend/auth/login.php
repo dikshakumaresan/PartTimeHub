@@ -52,6 +52,10 @@ if (!is_array($data)) {
 
 $email = trim($data["email"] ?? "");
 $password = $data["password"] ?? "";
+error_log(
+    "LOGIN INPUT DEBUG: password_type=" . gettype($password) .
+    ", password_bytes=" . (is_string($password) ? strlen($password) : -1)
+);
 
 if ($email === "" || $password === "") {
     http_response_code(400);
