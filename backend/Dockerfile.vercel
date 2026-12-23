@@ -12,3 +12,5 @@ COPY . /app
 COPY Caddyfile /etc/frankenphp/Caddyfile
 
 COPY session.ini /usr/local/etc/php/conf.d/session.ini
+
+EXPOSE 10000
