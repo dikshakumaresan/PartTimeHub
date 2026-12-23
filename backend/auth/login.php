@@ -74,14 +74,28 @@ try {
 
     $user = $stmt->fetch(PDO::FETCH_ASSOC);
 
-    if (!$user || !password_verify($password, $user["password"])) {
-        http_response_code(401);
-        echo json_encode([
-            "success" => false,
-            "message" => "Invalid email or password."
-        ]);
-        exit;
-    }
+    if (!$user) {
+    error_log("LOGIN DEBUG: User not found for email: " . $email);
+
+    http_response_code(401);
+    echo json_encode([
+        "success" => false,
+        "message" => "Invalid email or password."
+    ]);
+    exit;
+}
+
+error_log("LOGIN DEBUG: User found. Password verification: " .
+    (password_verify($password, $user["password"]) ? "MATCH" : "NO MATCH"));
+
+if (!password_verify($password, $user["password"])) {
+    http_response_code(401);
+    echo json_encode([
+        "success" => false,
+        "message" => "Invalid email or password."
+    ]);
+    exit;
+}
 
     session_regenerate_id(true);
 
