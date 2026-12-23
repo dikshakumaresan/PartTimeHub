@@ -97,7 +97,7 @@ if (!in_array($role, ["job_seeker", "employer"], true)) {
 try {
 
     // Database connection
-    require_once "../db.php";
+    require_once __DIR__ . "/../db.php";
 
     // Generate a unique user ID from TiDB sequence
     $idStmt = $conn->query("SELECT NEXTVAL(users_id_seq)");
@@ -126,6 +126,25 @@ try {
         ":phone" => $phone,
         ":role" => $role
     ]);
+    // TEMPORARY: Verify password hash after database insertion
+$checkStmt = $conn->prepare(
+    "SELECT password FROM users WHERE id = :id LIMIT 1"
+);
+
+$checkStmt->execute([":id" => $userId]);
+
+$storedHash = $checkStmt->fetchColumn();
+
+error_log(
+    "REGISTER DEBUG: " .
+    "password_bytes=" . strlen($password) .
+    ", generated_hash_length=" . strlen($hashedPassword) .
+    ", stored_hash_length=" . strlen($storedHash ?: "") .
+    ", stored_hash_verify=" .
+    (is_string($storedHash) && password_verify($password, $storedHash)
+        ? "MATCH"
+        : "NO MATCH")
+);
 
     http_response_code(201);
 
