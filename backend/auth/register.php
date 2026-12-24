@@ -1,4 +1,3 @@
-
 <?php
 
 header("Content-Type: application/json; charset=UTF-8");
@@ -75,7 +74,7 @@ if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
 }
 
 // Validate password
-if (strlen($password) < 8) {
+if (!is_string($password) || strlen($password) < 8) {
     http_response_code(400);
     echo json_encode([
         "success" => false,
@@ -99,7 +98,7 @@ try {
     // Database connection
     require_once __DIR__ . "/../db.php";
 
-    // Generate a unique user ID from TiDB sequence
+    // Generate unique user ID from TiDB sequence
     $idStmt = $conn->query("SELECT NEXTVAL(users_id_seq)");
     $userId = (int) $idStmt->fetchColumn();
 
@@ -107,10 +106,14 @@ try {
         throw new RuntimeException("Failed to generate user ID");
     }
 
-    // Hash password
+    // Generate password hash
     $hashedPassword = password_hash($password, PASSWORD_DEFAULT);
 
-    // Insert user with generated ID
+    if ($hashedPassword === false) {
+        throw new RuntimeException("Password hashing failed");
+    }
+
+    // Insert user
     $sql = "INSERT INTO users
             (id, name, email, password, phone, role)
             VALUES
@@ -126,25 +129,38 @@ try {
         ":phone" => $phone,
         ":role" => $role
     ]);
-    // TEMPORARY: Verify password hash after database insertion
-$checkStmt = $conn->prepare(
-    "SELECT password FROM users WHERE id = :id LIMIT 1"
-);
 
-$checkStmt->execute([":id" => $userId]);
+    // Retrieve the stored hash for verification
+    $checkStmt = $conn->prepare(
+        "SELECT password FROM users WHERE id = :id LIMIT 1"
+    );
 
-$storedHash = $checkStmt->fetchColumn();
+    $checkStmt->execute([":id" => $userId]);
 
-error_log(
-    "REGISTER DEBUG: " .
-    "password_bytes=" . strlen($password) .
-    ", generated_hash_length=" . strlen($hashedPassword) .
-    ", stored_hash_length=" . strlen($storedHash ?: "") .
-    ", stored_hash_verify=" .
-    (is_string($storedHash) && password_verify($password, $storedHash)
-        ? "MATCH"
-        : "NO MATCH")
-);
+    $storedHash = $checkStmt->fetchColumn();
+
+    $registrationVerified = (
+        is_string($storedHash) &&
+        password_verify($password, $storedHash)
+    );
+
+    // Diagnostic logging
+    error_log(
+        "REGISTER DEBUG: " .
+        "user_id=" . $userId .
+        ", password_bytes=" . strlen($password) .
+        ", generated_hash_length=" . strlen($hashedPassword) .
+        ", stored_hash_length=" . strlen($storedHash ?: "") .
+        ", stored_hash_verify=" .
+        ($registrationVerified ? "MATCH" : "NO MATCH")
+    );
+
+    if (!$registrationVerified) {
+        error_log(
+            "REGISTER WARNING: Stored password verification failed for user_id=" .
+            $userId
+        );
+    }
 
     http_response_code(201);
 
@@ -155,10 +171,11 @@ error_log(
 
 } catch (PDOException $e) {
 
-    // Log actual database error in Render
-    error_log("PartTimeHub registration database error: " . $e->getMessage());
+    error_log(
+        "PartTimeHub registration database error: " .
+        $e->getMessage()
+    );
 
-    // Detect duplicate email
     $sqlState = $e->getCode();
     $driverCode = $e->errorInfo[1] ?? null;
 
@@ -183,8 +200,10 @@ error_log(
 
 } catch (Throwable $e) {
 
-    // Log unexpected PHP or connection errors
-    error_log("PartTimeHub registration error: " . $e->getMessage());
+    error_log(
+        "PartTimeHub registration error: " .
+        $e->getMessage()
+    );
 
     http_response_code(500);
 
