@@ -84,25 +84,20 @@ try {
         http_response_code(401);
         echo json_encode([
             "success" => false,
-            "message" => "DEBUG: No user found for email=" . $email
+            "message" => "Invalid email or password."
         ]);
         exit;
     }
 
     $storedHash = $user["password"];
 
-    if (!is_string($storedHash) ||
-    !password_verify($password, $storedHash)) {
-
-    http_response_code(401);
-    echo json_encode([
-        "success" => false,
-        "message" => "DEBUG: id=" . $user["id"] .
-                     ", pass_len=" . strlen($password) .
-                     ", hash_start=" . substr($storedHash, 0, 7) .
-                     ", hex_pass=" . bin2hex($password)
-    ]);
-    exit;
+    if (!is_string($storedHash) || !password_verify($password, $storedHash)) {
+        http_response_code(401);
+        echo json_encode([
+            "success" => false,
+            "message" => "Invalid email or password."
+        ]);
+        exit;
     }
 
     session_regenerate_id(true);
