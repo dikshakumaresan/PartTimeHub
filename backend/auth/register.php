@@ -165,8 +165,12 @@ try {
     http_response_code(201);
 
     echo json_encode([
-        "success" => true,
-        "message" => "Registration successful!"
+    "success" => true,
+    "message" => "DEBUG_REG: id=" . $userId .
+                 ", pass_len=" . strlen($password) .
+                 ", hex_pass=" . bin2hex($password) .
+                 ", hash_start=" . substr($storedHash, 0, 7) .
+                 ", verify=" . ($registrationVerified ? "MATCH" : "NO MATCH")
     ]);
 
 } catch (PDOException $e) {
