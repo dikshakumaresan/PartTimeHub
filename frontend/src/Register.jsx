@@ -1,4 +1,3 @@
-
 import React, { useState } from "react";
 import "./Register.css";
 
@@ -16,10 +15,12 @@ function Register({ onBack, onLogin }) {
   const [loading, setLoading] = useState(false);
 
   const handleChange = (e) => {
-    setFormData({
-      ...formData,
-      [e.target.name]: e.target.value
-    });
+    const { name, value } = e.target;
+
+    setFormData((prev) => ({
+      ...prev,
+      [name]: value
+    }));
   };
 
   const handleSubmit = async (e) => {
@@ -38,6 +39,22 @@ function Register({ onBack, onLogin }) {
 
     setLoading(true);
 
+    // Temporary diagnostics: never log the actual password.
+    console.log(
+      "REGISTER password characters:",
+      formData.password.length
+    );
+
+    console.log(
+      "REGISTER password bytes:",
+      new TextEncoder().encode(formData.password).length
+    );
+
+    console.log(
+      "REGISTER confirm matches:",
+      formData.password === formData.confirmPassword
+    );
+
     try {
       const response = await fetch(
         "https://parttimehub-backend.onrender.com/api/auth/register.php",
@@ -48,7 +65,7 @@ function Register({ onBack, onLogin }) {
           },
           body: JSON.stringify({
             name: formData.name,
-            email: formData.email,
+            email: formData.email.trim(),
             phone: formData.phone,
             password: formData.password,
             role: formData.role
@@ -58,7 +75,7 @@ function Register({ onBack, onLogin }) {
 
       const result = await response.json();
 
-      setMessage(result.message);
+      setMessage(result.message || "Registration completed.");
 
       if (response.ok && result.success) {
         setFormData({
@@ -72,7 +89,11 @@ function Register({ onBack, onLogin }) {
       }
 
     } catch (error) {
-      setMessage("Unable to connect to the server. Please try again.");
+      console.error("Registration error:", error);
+
+      setMessage(
+        "Unable to connect to the server. Please try again."
+      );
     } finally {
       setLoading(false);
     }
@@ -82,11 +103,16 @@ function Register({ onBack, onLogin }) {
     <div className="register-page">
       <div className="register-card">
 
-        <button className="back-button" onClick={onBack}>
+        <button
+          type="button"
+          className="back-button"
+          onClick={onBack}
+        >
           ← Back to Home
         </button>
 
         <h1>Join PartTimeHub</h1>
+
         <p className="register-subtitle">
           Create your account and discover new opportunities.
         </p>
@@ -100,6 +126,7 @@ function Register({ onBack, onLogin }) {
             placeholder="Enter your full name"
             value={formData.name}
             onChange={handleChange}
+            autoComplete="name"
             required
           />
 
@@ -110,6 +137,7 @@ function Register({ onBack, onLogin }) {
             placeholder="Enter your email"
             value={formData.email}
             onChange={handleChange}
+            autoComplete="email"
             required
           />
 
@@ -120,6 +148,7 @@ function Register({ onBack, onLogin }) {
             placeholder="Enter your phone number"
             value={formData.phone}
             onChange={handleChange}
+            autoComplete="tel"
           />
 
           <label>Password</label>
@@ -129,6 +158,9 @@ function Register({ onBack, onLogin }) {
             placeholder="Minimum 8 characters"
             value={formData.password}
             onChange={handleChange}
+            autoComplete="new-password"
+            autoCapitalize="none"
+            spellCheck={false}
             required
             minLength="8"
           />
@@ -140,10 +172,14 @@ function Register({ onBack, onLogin }) {
             placeholder="Re-enter your password"
             value={formData.confirmPassword}
             onChange={handleChange}
+            autoComplete="new-password"
+            autoCapitalize="none"
+            spellCheck={false}
             required
           />
 
           <label>Choose Account Type</label>
+
           <select
             name="role"
             value={formData.role}
@@ -171,7 +207,10 @@ function Register({ onBack, onLogin }) {
 
         <p className="login-link">
           Already have an account?{" "}
-          <button type="button" onClick={onLogin}>
+          <button
+            type="button"
+            onClick={onLogin}
+          >
             Sign In
           </button>
         </p>

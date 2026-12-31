@@ -1,11 +1,10 @@
-
 <?php
 
-$host = getenv("DB_HOST") ?: "127.0.0.1";
-$port = getenv("DB_PORT") ?: "3307";
-$dbname = getenv("DB_NAME") ?: "parttimehub";
-$username = getenv("DB_USER") ?: "root";
-$password = getenv("DB_PASSWORD") ?: "";
+$dbHost = getenv("DB_HOST") ?: "127.0.0.1";
+$dbPort = getenv("DB_PORT") ?: "3307";
+$dbName = getenv("DB_NAME") ?: "parttimehub";
+$dbUsername = getenv("DB_USER") ?: "root";
+$dbPassword = getenv("DB_PASSWORD") ?: "";
 
 try {
 
@@ -21,9 +20,9 @@ try {
     }
 
     $pdo = new PDO(
-        "mysql:host=$host;port=$port;dbname=$dbname;charset=utf8mb4",
-        $username,
-        $password,
+        "mysql:host=$dbHost;port=$dbPort;dbname=$dbName;charset=utf8mb4",
+        $dbUsername,
+        $dbPassword,
         $options
     );
 
