@@ -1,4 +1,3 @@
-
 <?php
 
 $allowedOrigins = [
@@ -57,7 +56,7 @@ try {
         exit;
     }
 
-    $email = trim($data["email"] ?? "");
+    $email = strtolower(trim($data["email"] ?? ""));
     $password = $data["password"] ?? "";
 
     if ($email === "" || !is_string($password) || $password === "") {
@@ -69,10 +68,11 @@ try {
         exit;
     }
 
-    // Use the same database connection variable as register.php.
+    // Use LOWER(email) and ORDER BY id DESC to match the newest account
     $sql = "SELECT id, name, email, password, role
             FROM users
-            WHERE email = :email
+            WHERE LOWER(email) = :email
+            ORDER BY id DESC
             LIMIT 1";
 
     $stmt = $conn->prepare($sql);
