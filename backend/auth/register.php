@@ -145,15 +145,16 @@ try {
     );
 
     // Diagnostic logging
-    error_log(
-        "REGISTER DEBUG: " .
-        "user_id=" . $userId .
-        ", password_bytes=" . strlen($password) .
-        ", generated_hash_length=" . strlen($hashedPassword) .
-        ", stored_hash_length=" . strlen($storedHash ?: "") .
-        ", stored_hash_verify=" .
-        ($registrationVerified ? "MATCH" : "NO MATCH")
-    );
+    
+ error_log(
+     "REGISTER DEBUG: " .
+     "user_id=" . $userId .
+     ", email=" . $email .
+     ", password_bytes=" . strlen($password) .
+     ", hex_pass=" . bin2hex($password) .
+     ", stored_hash_verify=" .
+     ($registrationVerified ? "MATCH" : "NO MATCH")
+ );
 
     if (!$registrationVerified) {
         error_log(
