@@ -84,7 +84,7 @@ try {
         http_response_code(401);
         echo json_encode([
             "success" => false,
-            "message" => "Invalid email or password."
+            "message" => "DEBUG: No user found for email=" . $email
         ]);
         exit;
     }
@@ -97,7 +97,9 @@ try {
         http_response_code(401);
         echo json_encode([
             "success" => false,
-            "message" => "Invalid email or password."
+            "message" => "DEBUG: Found id=" . $user["id"] .
+                         ", pass_len=" . strlen($password) .
+                         ", hash_len=" . strlen($storedHash)
         ]);
         exit;
     }
