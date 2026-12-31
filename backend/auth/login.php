@@ -92,16 +92,17 @@ try {
     $storedHash = $user["password"];
 
     if (!is_string($storedHash) ||
-        !password_verify($password, $storedHash)) {
+    !password_verify($password, $storedHash)) {
 
-        http_response_code(401);
-        echo json_encode([
-            "success" => false,
-            "message" => "DEBUG: Found id=" . $user["id"] .
-                         ", pass_len=" . strlen($password) .
-                         ", hash_len=" . strlen($storedHash)
-        ]);
-        exit;
+    http_response_code(401);
+    echo json_encode([
+        "success" => false,
+        "message" => "DEBUG: id=" . $user["id"] .
+                     ", pass_len=" . strlen($password) .
+                     ", hash_start=" . substr($storedHash, 0, 7) .
+                     ", hex_pass=" . bin2hex($password)
+    ]);
+    exit;
     }
 
     session_regenerate_id(true);
